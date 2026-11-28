@@ -2,7 +2,7 @@ import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } fr
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin } from 'rxjs';
-import { HubPage, integer } from '../../shared/hub/page';
+import { HubPage, integer, notBlank } from '../../shared/hub/page';
 import { FieldComponent } from '../../shared/hub/field.component';
 import { FeedbackComponent } from '../../shared/hub/feedback.component';
 import { Estado, Materia, Sesion, Tutor } from './models';
@@ -13,6 +13,7 @@ import { Estado, Materia, Sesion, Tutor } from './models';
 })
 export class SesionesComponent extends HubPage implements OnInit {
   @ViewChild('bookingDialog') private bookingDialog?: ElementRef<HTMLDialogElement>;
+  @ViewChild('finishDialog') private finishDialog?: ElementRef<HTMLDialogElement>;
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly route = inject(ActivatedRoute);
   readonly items = signal<Sesion[]>([]);
@@ -20,6 +21,10 @@ export class SesionesComponent extends HubPage implements OnInit {
   readonly subjects = signal<Materia[]>([]);
   readonly status = signal('');
   readonly invalidDate = signal(false);
+  readonly finishing = signal<Sesion | null>(null);
+  readonly finishForm = this.fb.group({
+    resumen: ['', [Validators.required, notBlank, Validators.maxLength(2000)]],
+  });
   readonly states: Estado[] = [
     'REQUESTED',
     'CONFIRMED',
@@ -102,11 +107,18 @@ export class SesionesComponent extends HubPage implements OnInit {
   }
   reserve(): void {
     if (!this.valid(this.form)) return;
-    const body = this.form.getRawValue();
-    const date = Date.parse(body.fechaHora + ':00-06:00');
+    const raw = this.form.getRawValue();
+    const localDateTime = raw.fechaHora.length === 16 ? raw.fechaHora + ':00' : raw.fechaHora;
+    const date = Date.parse(localDateTime + '-06:00');
     this.invalidDate.set(!Number.isFinite(date) || date <= Date.now());
     if (this.invalidDate()) return;
-    body.fechaHora += ':00-06:00';
+    const body = {
+      ...raw,
+      tutorId: Number(raw.tutorId),
+      materiaId: Number(raw.materiaId),
+      duracionMinutos: Number(raw.duracionMinutos),
+      fechaHora: localDateTime,
+    };
     this.request(
       this.api.reserve(body),
       (item) => {
@@ -117,13 +129,45 @@ export class SesionesComponent extends HubPage implements OnInit {
       true,
     );
   }
+  private replaceItem(updated: Sesion): void {
+    this.items.update((items) => items.map((s) => (s.id === updated.id ? updated : s)));
+  }
+  confirmSession(item: Sesion): void {
+    this.request(this.api.confirmarSesion(item.id), (updated) => this.replaceItem(updated), true);
+  }
+  rejectSession(item: Sesion): void {
+    if (confirm(this.i18n.t('confirmReject')))
+      this.request(this.api.rechazarSesion(item.id), (updated) => this.replaceItem(updated), true);
+  }
+  startSession(item: Sesion): void {
+    this.request(this.api.iniciarSesion(item.id), (updated) => this.replaceItem(updated), true);
+  }
+  openFinish(item: Sesion): void {
+    this.finishing.set(item);
+    this.finishForm.reset({ resumen: item.resumen ?? '' });
+    this.finishDialog?.nativeElement.showModal();
+    document.getElementById('finish-summary')?.focus();
+  }
+  closeFinish(): void {
+    if (this.finishDialog?.nativeElement.open) this.finishDialog.nativeElement.close();
+    this.finishing.set(null);
+    this.finishForm.reset();
+  }
+  finishSession(): void {
+    const target = this.finishing();
+    if (!target || !this.valid(this.finishForm)) return;
+    const resumen = this.finishForm.getRawValue().resumen.trim();
+    this.request(
+      this.api.finalizarSesion(target.id, resumen),
+      (updated) => {
+        this.replaceItem(updated);
+        this.closeFinish();
+      },
+      true,
+    );
+  }
   cancel(item: Sesion): void {
     if (confirm(this.i18n.t('confirmCancel')))
-      this.request(
-        this.api.cancel(item.id),
-        (updated) =>
-          this.items.update((items) => items.map((s) => (s.id === updated.id ? updated : s))),
-        true,
-      );
+      this.request(this.api.cancel(item.id), (updated) => this.replaceItem(updated), true);
   }
 }
