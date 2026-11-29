@@ -108,8 +108,8 @@ export class HorariosComponent extends HubPage implements OnInit {
       true,
     );
   }
-  remove(item: Disponibilidad): void {
-    if (confirm(this.i18n.t('confirmDelete')))
+  async remove(item: Disponibilidad): Promise<void> {
+    if (await this.ask(this.i18n.t('confirmDelete')))
       this.request(
         this.api.deleteHorario(item.id),
         () => this.items.update((items) => items.filter((h) => h.id !== item.id)),

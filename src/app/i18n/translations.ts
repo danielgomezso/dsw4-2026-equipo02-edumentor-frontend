@@ -53,7 +53,7 @@ export const translations = {
   noResults: ['No hay resultados con estos filtros.', 'No results match these filters.'],
   save: ['Guardar', 'Save'],
   saving: ['Guardando…', 'Saving…'],
-  saved: ['Los cambios se guardaron.', 'Changes saved.'],
+  saved: ['Cambios guardados correctamente.', 'Changes saved successfully.'],
   cancel: ['Cancelar', 'Cancel'],
   edit: ['Editar', 'Edit'],
   delete: ['Eliminar', 'Delete'],

@@ -83,8 +83,8 @@ export class DetalleComponent extends HubPage implements OnInit {
       true,
     );
   }
-  remove(item: Recurso): void {
-    if (confirm(this.i18n.t('confirmDelete')))
+  async remove(item: Recurso): Promise<void> {
+    if (await this.ask(this.i18n.t('confirmDelete')))
       this.request(
         this.api.deleteRecurso(this.id, item.id),
         () => this.resources.update((items) => items.filter((r) => r.id !== item.id)),
@@ -94,8 +94,8 @@ export class DetalleComponent extends HubPage implements OnInit {
   confirmSession(): void {
     this.request(this.api.confirmarSesion(this.id), (updated) => this.session.set(updated), true);
   }
-  rejectSession(): void {
-    if (confirm(this.i18n.t('confirmReject')))
+  async rejectSession(): Promise<void> {
+    if (await this.ask(this.i18n.t('confirmReject')))
       this.request(this.api.rechazarSesion(this.id), (updated) => this.session.set(updated), true);
   }
   startSession(): void {
@@ -113,8 +113,8 @@ export class DetalleComponent extends HubPage implements OnInit {
       true,
     );
   }
-  cancelSession(): void {
-    if (confirm(this.i18n.t('confirmCancel')))
+  async cancelSession(): Promise<void> {
+    if (await this.ask(this.i18n.t('confirmCancel')))
       this.request(this.api.cancel(this.id), (updated) => this.session.set(updated), true);
   }
   evaluate(): void {

@@ -777,3 +777,15 @@
     font-size: 22px;
   }
 }
+
+:host ::ng-deep app-detalle .hub-back {
+  width: fit-content;
+  margin: 20px 0 16px max(24px, calc((100% - 1100px) / 2));
+  padding: 9px 16px;
+  border: 1px solid #d9c9ef;
+  border-radius: 8px;
+}
+:host ::ng-deep app-detalle .hub-back:hover { background: #f6f1fc; }
+:host ::ng-deep app-detalle .hub-heading .hub-actions { margin-top: 16px; }
+:host ::ng-deep dialog.hub-confirm { max-width: min(400px, calc(100% - 32px)); padding: 24px; }
+:host ::ng-deep .hub-confirm h2 { margin: 0 0 20px; font-size: 20px; }

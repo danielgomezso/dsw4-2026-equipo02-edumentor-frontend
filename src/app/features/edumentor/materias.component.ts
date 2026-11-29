@@ -68,8 +68,8 @@ export class MateriasComponent extends HubPage implements OnInit {
       true,
     );
   }
-  remove(item: Materia): void {
-    if (confirm(this.i18n.t('confirmDelete')))
+  async remove(item: Materia): Promise<void> {
+    if (await this.ask(this.i18n.t('confirmDelete')))
       this.request(
         this.api.deleteMateria(item.id),
         () => this.items.update((items) => items.filter((m) => m.id !== item.id)),

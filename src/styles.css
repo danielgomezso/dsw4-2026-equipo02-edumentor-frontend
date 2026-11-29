@@ -227,3 +227,45 @@ fieldset.campo {
     gap: 0;
   }
 }
+
+::selection { background: #e2d3f6; color: #381c61; }
+:root { accent-color: var(--primario); }
+select option:checked { background-color: #eee6f8; color: #482577; }
+
+select { appearance: none; }
+
+@supports (appearance: base-select) {
+  select::picker-icon,
+  select option::checkmark {
+    display: none;
+  }
+
+  select, select::picker(select) {
+    appearance: base-select;
+  }
+
+  select::picker(select) {
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid #ded2ec;
+    border-radius: 8px;
+    background: white;
+    box-shadow: 0 4px 14px #39215618;
+  }
+
+  select option {
+    padding: 8px 12px;
+    border-radius: 5px;
+    color: #33293e;
+  }
+
+  select option:checked {
+    background: #eee6f8;
+    color: #482577;
+  }
+
+  select option:is(:hover, :focus, :active) {
+    background: #e3d4f4;
+    color: #381c61;
+  }
+}
