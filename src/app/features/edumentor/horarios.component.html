@@ -35,8 +35,8 @@
       <article class="hub-list-row">
         <div>
           <h2>
-            {{ i18n.day(slot.diaSemana) }} · {{ slot.horaInicio.slice(0, 5) }}–{{
-              slot.horaFin.slice(0, 5)
+            {{ i18n.day(slot.diaSemana) }} · {{ i18n.time(slot.horaInicio) }}–{{
+              i18n.time(slot.horaFin)
             }}
           </h2>
           <p>

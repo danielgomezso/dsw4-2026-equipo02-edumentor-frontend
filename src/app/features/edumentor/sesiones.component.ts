@@ -1,11 +1,12 @@
-import { Component, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { forkJoin } from 'rxjs';
+import { catchError, forkJoin, of, startWith, switchMap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HubPage, integer, notBlank } from '../../shared/hub/page';
 import { FieldComponent } from '../../shared/hub/field.component';
 import { FeedbackComponent } from '../../shared/hub/feedback.component';
-import { Estado, Materia, Sesion, Tutor } from './models';
+import { Disponibilidad, Estado, Materia, Sesion, Tutor } from './models';
 @Component({
   selector: 'app-sesiones',
   imports: [RouterLink, ReactiveFormsModule, FieldComponent, FeedbackComponent],
@@ -16,6 +17,10 @@ export class SesionesComponent extends HubPage implements OnInit {
   @ViewChild('finishDialog') private finishDialog?: ElementRef<HTMLDialogElement>;
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly route = inject(ActivatedRoute);
+  private readonly scheduleDestroy = inject(DestroyRef);
+  readonly tutorSchedule = signal<Disponibilidad[]>([]);
+  readonly scheduleLoading = signal(false);
+  readonly scheduleError = signal('');
   readonly items = signal<Sesion[]>([]);
   readonly tutors = signal<Tutor[]>([]);
   readonly subjects = signal<Materia[]>([]);
@@ -80,6 +85,25 @@ export class SesionesComponent extends HubPage implements OnInit {
     return item ? item.nombre + ' ' + item.apellido : '#' + id;
   }
   ngOnInit(): void {
+    this.form.controls.tutorId.valueChanges.pipe(
+      startWith(this.form.controls.tutorId.value),
+      switchMap((id) => {
+        this.tutorSchedule.set([]);
+        this.scheduleError.set('');
+        this.scheduleLoading.set(!!id);
+        return id ? this.api.listHorarios(Number(id)).pipe(
+          catchError((error) => {
+            this.scheduleError.set(this.api.error(error));
+            return of([]);
+          }),
+        ) : of([]);
+      }),
+      takeUntilDestroyed(this.scheduleDestroy),
+    ).subscribe((horarios) => {
+      this.tutorSchedule.set(horarios.filter((h) => h.estaActivo)
+        .sort((a, b) => a.diaSemana - b.diaSemana || a.horaInicio.localeCompare(b.horaInicio)));
+      this.scheduleLoading.set(false);
+    });
     this.load();
   }
   load(): void {
