@@ -32,6 +32,11 @@ export class I18nService {
       new Date(Date.UTC(2026, 0, 4 + day)),
     );
   }
+  time(value: string): string {
+    const [hours, minutes] = value.split(':');
+    const hour = Number(hours);
+    return `${hour % 12 || 12}:${minutes} ${hour < 12 ? 'AM' : 'PM'}`;
+  }
   date(value: string): string {
     const normalized = /(Z|[+-]\d{2}:\d{2})$/.test(value) ? value : value + '-06:00';
     const date = new Date(normalized);

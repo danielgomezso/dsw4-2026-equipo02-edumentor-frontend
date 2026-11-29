@@ -124,7 +124,25 @@
           [label]="i18n.t('tutor')"
           [control]="form.controls.tutorId"
           [options]="tutorOptions"
-        /><hub-field
+        />
+        @if (form.controls.tutorId.value) {
+          <section class="hub-panel" aria-live="polite" aria-labelledby="booking-schedule-title">
+            <h3 id="booking-schedule-title">{{ i18n.t('schedule') }}</h3>
+            <p class="hub-muted">{{ i18n.t('availabilityIntro') }}</p>
+            @if (scheduleLoading()) {
+              <p>{{ i18n.t('loading') }}</p>
+            } @else if (scheduleError()) {
+              <p class="error" role="alert">{{ scheduleError() }}</p>
+            } @else {
+              @for (slot of tutorSchedule(); track slot.id) {
+                <p>{{ i18n.day(slot.diaSemana) }} · {{ i18n.time(slot.horaInicio) }} – {{ i18n.time(slot.horaFin) }}</p>
+              } @empty {
+                <p>{{ i18n.t('noSlot') }}</p>
+              }
+            }
+          </section>
+        }
+        <hub-field
           fieldId="booking-subject"
           type="select"
           [label]="i18n.t('subject')"

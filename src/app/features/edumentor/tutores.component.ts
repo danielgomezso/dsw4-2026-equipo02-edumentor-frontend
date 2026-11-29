@@ -2,14 +2,16 @@ import { Component, OnInit, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { HubPage } from '../../shared/hub/page';
 import { FeedbackComponent } from '../../shared/hub/feedback.component';
-import { Tutor } from './models';
+import { CalificacionTutor, Tutor } from './models';
+import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { DecimalPipe } from '@angular/common';
 @Component({
   selector: 'app-tutores',
-  imports: [RouterLink, FeedbackComponent],
+  imports: [RouterLink, FeedbackComponent, DecimalPipe],
   templateUrl: './tutores.component.html',
 })
 export class TutoresComponent extends HubPage implements OnInit {
-  readonly items = signal<Tutor[]>([]);
+  readonly items = signal<(Tutor & { calificacion: CalificacionTutor | null })[]>([]);
   readonly query = signal('');
   readonly filtered = computed(() =>
     this.items().filter((t) =>
@@ -22,6 +24,13 @@ export class TutoresComponent extends HubPage implements OnInit {
     this.load();
   }
   load(): void {
-    this.request(this.api.listTutores(), (items) => this.items.set(items));
+    this.request(this.api.listTutores().pipe(
+      switchMap((tutores) => tutores.length ? forkJoin(tutores.map((tutor) =>
+        this.api.getCalificacionTutor(tutor.id).pipe(
+          map((calificacion) => ({ ...tutor, calificacion })),
+          catchError(() => of({ ...tutor, calificacion: null })),
+        ),
+      )) : of([])),
+    ), (items) => this.items.set(items));
   }
 }

@@ -52,3 +52,9 @@ export type NuevaSesion = Pick<
 export type NuevaDisponibilidad = Omit<Disponibilidad, 'id' | 'tutorId'>;
 export type NuevaEvaluacion = Pick<Evaluacion, 'calificacionEstrellas' | 'comentario'>;
 export type NuevoRecurso = Pick<Recurso, 'titulo' | 'urlRecurso' | 'tipoArchivo'>;
+
+export interface CalificacionTutor {
+  tutorId: number;
+  promedio: number | null;
+  totalEvaluaciones: number;
+}

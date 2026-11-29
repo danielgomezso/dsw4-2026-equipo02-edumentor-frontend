@@ -264,5 +264,9 @@ export const translations = {
   creatingAccount: ['Creando cuenta…', 'Creating account…'],
   alreadyAccount: ['¿Ya tienes cuenta?', 'Already have an account?'],
   accountOptions: ['Opciones de tu cuenta', 'Your account options'],
+  averageRating: ['Calificación promedio', 'Average rating'],
+  reviewCount: ['Evaluaciones', 'Reviews'],
+  noTutorReviews: ['Sin evaluaciones todavía.', 'No reviews yet.'],
+  ratingUnavailable: ['No se pudo cargar la calificación.', 'Could not load the rating.'],
 } as const;
 export type TextKey = keyof typeof translations;
