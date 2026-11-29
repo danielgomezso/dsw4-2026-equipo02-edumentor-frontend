@@ -10,8 +10,10 @@ import { I18nService } from '../../i18n/i18n.service';
       </select>
     } @else if (type === 'textarea') {
       <textarea [id]="id" [formControl]="control" rows="3" [attr.maxlength]="maxLength" [attr.aria-invalid]="invalid" [attr.aria-describedby]="invalid ? id + '-error' : null"></textarea>
+    } @else if (type === 'number') {
+      <input [id]="id" type="number" [formControl]="control" [attr.min]="min" [attr.max]="max" [attr.step]="1" [attr.aria-invalid]="invalid" [attr.aria-describedby]="invalid ? id + '-error' : null" />
     } @else {
-      <input [id]="id" [type]="type" [formControl]="control" [attr.min]="min" [attr.max]="max" [attr.maxlength]="maxLength" [attr.step]="type === 'number' ? 1 : null" [attr.aria-invalid]="invalid" [attr.aria-describedby]="invalid ? id + '-error' : null" />
+      <input [id]="id" [type]="type" [formControl]="control" [attr.min]="min" [attr.max]="max" [attr.maxlength]="maxLength" [attr.aria-invalid]="invalid" [attr.aria-describedby]="invalid ? id + '-error' : null" />
     }
     @if (invalid) { <span class="error" [id]="id + '-error'">{{ message }}</span> }
   </div>

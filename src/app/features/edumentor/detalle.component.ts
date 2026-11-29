@@ -26,9 +26,15 @@ export class DetalleComponent extends HubPage implements OnInit {
     calificacionEstrellas: [5, [Validators.required, Validators.min(1), Validators.max(5)]],
     comentario: ['', Validators.maxLength(2000)],
   });
+  readonly finishForm = this.fb.group({
+    resumen: ['', [Validators.required, notBlank, Validators.maxLength(2000)]],
+  });
   readonly ratings = [1, 2, 3, 4, 5].map((value) => ({ value, label: value + ' / 5' }));
   get canAdd(): boolean {
     return this.identity.role() === 'TUTOR' && this.session()?.tutorId === this.identity.user()?.id;
+  }
+  get canDeleteResource(): boolean {
+    return this.identity.demo && this.canAdd;
   }
   get canReview(): boolean {
     return (
@@ -84,6 +90,32 @@ export class DetalleComponent extends HubPage implements OnInit {
         () => this.resources.update((items) => items.filter((r) => r.id !== item.id)),
         true,
       );
+  }
+  confirmSession(): void {
+    this.request(this.api.confirmarSesion(this.id), (updated) => this.session.set(updated), true);
+  }
+  rejectSession(): void {
+    if (confirm(this.i18n.t('confirmReject')))
+      this.request(this.api.rechazarSesion(this.id), (updated) => this.session.set(updated), true);
+  }
+  startSession(): void {
+    this.request(this.api.iniciarSesion(this.id), (updated) => this.session.set(updated), true);
+  }
+  finishSession(): void {
+    if (!this.valid(this.finishForm)) return;
+    const resumen = this.finishForm.getRawValue().resumen.trim();
+    this.request(
+      this.api.finalizarSesion(this.id, resumen),
+      (updated) => {
+        this.session.set(updated);
+        this.finishForm.reset();
+      },
+      true,
+    );
+  }
+  cancelSession(): void {
+    if (confirm(this.i18n.t('confirmCancel')))
+      this.request(this.api.cancel(this.id), (updated) => this.session.set(updated), true);
   }
   evaluate(): void {
     if (!this.valid(this.reviewForm)) return;

@@ -59,6 +59,17 @@ export const translations = {
   delete: ['Eliminar', 'Delete'],
   confirmDelete: ['¿Eliminar este registro?', 'Delete this record?'],
   confirmCancel: ['¿Cancelar esta sesión?', 'Cancel this session?'],
+  confirm: ['Confirmar', 'Confirm'],
+  reject: ['Rechazar', 'Reject'],
+  confirmReject: ['¿Rechazar esta solicitud de sesión?', 'Reject this session request?'],
+  startSession: ['Iniciar sesión', 'Start session'],
+  finishSession: ['Finalizar sesión', 'Finish session'],
+  sessionSummary: ['Resumen de la sesión', 'Session summary'],
+  sessionSummaryHint: [
+    'Describe brevemente los temas vistos para completar la tutoría.',
+    'Briefly describe the topics covered to complete the session.',
+  ],
+  sessionActions: ['Gestión de la sesión', 'Session actions'],
   error: [
     'No se pudo completar la solicitud. Vuelve a intentarlo.',
     'The request could not be completed. Please try again.',
@@ -242,8 +253,8 @@ export const translations = {
   studentNumber: ['Carné', 'Student number'],
   studentNumberExample: ['Ejemplo: B12345', 'Example: B12345'],
   studentNumberInvalid: [
-    'Usa letras, números o guiones; máximo 20 caracteres.',
-    'Use letters, numbers or hyphens; maximum 20 characters.',
+    'Usa solo letras y números; máximo 20 caracteres.',
+    'Use letters and numbers only; maximum 20 characters.',
   ],
   passwordLength: [
     'Debe tener entre 8 y 72 caracteres.',

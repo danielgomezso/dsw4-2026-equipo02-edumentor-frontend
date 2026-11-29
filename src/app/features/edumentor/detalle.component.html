@@ -6,15 +6,59 @@
       {{ i18n.date(item.fechaHora) }} · {{ i18n.t(item.modalidad) }} · {{ item.duracionMinutos }}
       {{ i18n.t('minutes') }}
     </p>
-    <span class="hub-tag">{{ i18n.t(item.estado) }}</span>
-    <p>{{ item.resumen }}</p>
+    <span class="hub-tag" [attr.data-state]="item.estado">{{ i18n.t(item.estado) }}</span>
+    @if (item.resumen) {
+      <p>{{ item.resumen }}</p>
+    }
+    @if (api.canRespond(item) || api.canStart(item) || api.canCancel(item)) {
+      <div class="hub-actions">
+        @if (api.canRespond(item)) {
+          <button type="button" class="hub-button" (click)="confirmSession()" [disabled]="busy()">
+            {{ i18n.t('confirm') }}
+          </button>
+          <button type="button" class="hub-danger" (click)="rejectSession()" [disabled]="busy()">
+            {{ i18n.t('reject') }}
+          </button>
+        }
+        @if (api.canStart(item)) {
+          <button type="button" class="hub-button" (click)="startSession()" [disabled]="busy()">
+            {{ i18n.t('startSession') }}
+          </button>
+        }
+        @if (api.canCancel(item)) {
+          <button type="button" class="hub-danger" (click)="cancelSession()" [disabled]="busy()">
+            {{ i18n.t('cancel') }}
+          </button>
+        }
+      </div>
+    }
   }
 </header>
 <hub-feedback [page]="this" />
 @if (failure()) {
   <button class="hub-secondary" (click)="load()">{{ i18n.t('retry') }}</button>
 }
-@if (session()) {
+@if (session(); as item) {
+  @if (api.canFinish(item)) {
+    <section class="hub-panel">
+      <h2>{{ i18n.t('finishSession') }}</h2>
+      <p class="hub-muted">{{ i18n.t('sessionSummaryHint') }}</p>
+      <form [formGroup]="finishForm" (ngSubmit)="finishSession()">
+        <fieldset [disabled]="busy()">
+          <hub-field
+            fieldId="detail-finish-summary"
+            type="textarea"
+            [label]="i18n.t('sessionSummary')"
+            [control]="finishForm.controls.resumen"
+            [maxLength]="2000"
+          />
+          <button class="hub-button" [disabled]="busy()">
+            {{ i18n.t(busy() ? 'saving' : 'finishSession') }}
+          </button>
+        </fieldset>
+      </form>
+    </section>
+  }
   <div class="hub-equal-columns">
     <section class="hub-panel">
       <h2>{{ i18n.t('resources') }}</h2>
@@ -29,7 +73,7 @@
               }}</a>
             }
           </div>
-          @if (canAdd) {
+          @if (canDeleteResource) {
             <button
               class="hub-danger"
               (click)="remove(resource)"
