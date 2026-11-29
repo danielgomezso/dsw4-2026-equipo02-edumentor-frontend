@@ -87,6 +87,9 @@
     <button type="submit" class="boton-primario" [disabled]="submitting()">
       {{ i18n.t(submitting() ? 'creatingAccount' : 'register') }}
     </button>
+    <button type="button" class="hub-secondary" routerLink="/login" [disabled]="submitting()">
+      {{ i18n.t('cancel') }}
+    </button>
   </form>
   <p class="pie">
     {{ i18n.t('alreadyAccount') }} <a routerLink="/login">{{ i18n.t('login') }}</a>
