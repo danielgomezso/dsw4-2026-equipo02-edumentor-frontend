@@ -27,7 +27,7 @@ export class RegistroComponent {
   protected readonly form = this.fb.nonNullable.group({
     carne: [
       '',
-      [Validators.required, Validators.maxLength(20), Validators.pattern(/^[A-Za-z0-9-]+$/)],
+      [Validators.required, Validators.maxLength(20), Validators.pattern(/^[A-Za-z0-9]+$/)],
     ],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
     password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],

@@ -51,8 +51,9 @@ export class HorariosComponent extends HubPage implements OnInit {
     this.load();
   }
   load(): void {
+    const ownTutorId = this.identity.role() === 'TUTOR' ? this.identity.user()?.id : undefined;
     this.request(
-      forkJoin({ items: this.api.listHorarios(), tutors: this.api.listTutores() }),
+      forkJoin({ items: this.api.listHorarios(ownTutorId), tutors: this.api.listTutores() }),
       (data) => {
         this.items.set(data.items);
         this.tutors.set(data.tutors);

@@ -45,8 +45,46 @@
         </p>
         <div class="hub-actions">
           <a [routerLink]="['/sesiones', session.id]">{{ i18n.t('details') }}</a>
+          @if (api.canRespond(session)) {
+            <button
+              type="button"
+              class="hub-button"
+              (click)="confirmSession(session)"
+              [disabled]="busy()"
+            >
+              {{ i18n.t('confirm') }}
+            </button>
+            <button
+              type="button"
+              class="hub-danger"
+              (click)="rejectSession(session)"
+              [disabled]="busy()"
+            >
+              {{ i18n.t('reject') }}
+            </button>
+          }
+          @if (api.canStart(session)) {
+            <button
+              type="button"
+              class="hub-button"
+              (click)="startSession(session)"
+              [disabled]="busy()"
+            >
+              {{ i18n.t('startSession') }}
+            </button>
+          }
+          @if (api.canFinish(session)) {
+            <button
+              type="button"
+              class="hub-button"
+              (click)="openFinish(session)"
+              [disabled]="busy()"
+            >
+              {{ i18n.t('finishSession') }}
+            </button>
+          }
           @if (api.canCancel(session)) {
-            <button class="hub-danger" (click)="cancel(session)" [disabled]="busy()">
+            <button type="button" class="hub-danger" (click)="cancel(session)" [disabled]="busy()">
               {{ i18n.t('cancel') }}
             </button>
           }
@@ -126,6 +164,46 @@
             {{ i18n.t(busy() ? 'saving' : 'book') }}
           </button>
           <button type="button" class="hub-secondary" (click)="closeBooking()" [disabled]="busy()">
+            {{ i18n.t('cancel') }}
+          </button>
+        </div>
+      </fieldset>
+    </form>
+  </dialog>
+}
+@if (identity.role() === 'TUTOR') {
+  <dialog
+    #finishDialog
+    class="hub-modal"
+    aria-labelledby="finish-dialog-title"
+    (close)="closeFinish()"
+  >
+    <form class="hub-modal-form" [formGroup]="finishForm" (ngSubmit)="finishSession()">
+      <div class="hub-modal-heading">
+        <h2 id="finish-dialog-title">{{ i18n.t('finishSession') }}</h2>
+        <button
+          type="button"
+          class="hub-modal-close"
+          [attr.aria-label]="i18n.t('cancel')"
+          (click)="closeFinish()"
+        >
+          ×
+        </button>
+      </div>
+      <p class="hub-muted">{{ i18n.t('sessionSummaryHint') }}</p>
+      <fieldset [disabled]="busy()">
+        <hub-field
+          fieldId="finish-summary"
+          type="textarea"
+          [label]="i18n.t('sessionSummary')"
+          [control]="finishForm.controls.resumen"
+          [maxLength]="2000"
+        />
+        <div class="hub-actions">
+          <button class="hub-button" [disabled]="busy()">
+            {{ i18n.t(busy() ? 'saving' : 'finishSession') }}
+          </button>
+          <button type="button" class="hub-secondary" (click)="closeFinish()" [disabled]="busy()">
             {{ i18n.t('cancel') }}
           </button>
         </div>

@@ -33,7 +33,8 @@ export class I18nService {
     );
   }
   date(value: string): string {
-    const date = new Date(value);
+    const normalized = /(Z|[+-]\d{2}:\d{2})$/.test(value) ? value : value + '-06:00';
+    const date = new Date(normalized);
     return Number.isNaN(date.getTime())
       ? '—'
       : new Intl.DateTimeFormat(this.language() === 'es' ? 'es-CR' : 'en-US', {

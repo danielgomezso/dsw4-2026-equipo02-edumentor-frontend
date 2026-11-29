@@ -6,7 +6,12 @@ import { ApiService } from '../../features/edumentor/api.service';
 import { IdentityService } from '../../features/edumentor/identity.service';
 import { I18nService } from '../../i18n/i18n.service';
 export const notBlank: ValidatorFn = control => typeof control.value === 'string' && !control.value.trim() ? { blank: true } : null;
-export const integer: ValidatorFn = control => Number.isInteger(control.value) ? null : { integer: true };
+export const integer: ValidatorFn = (control) => {
+  const value = control.value;
+  if (value === null || value === undefined || value === '') return null;
+  const num = typeof value === 'number' ? value : Number(value);
+  return Number.isInteger(num) ? null : { integer: true };
+};
 export const safeUrl: ValidatorFn = control => { try { const url = new URL(String(control.value)); return ['https:', 'http:'].includes(url.protocol) && !!url.hostname ? null : { url: true }; } catch { return { url: true }; } };
 export const timeRange: ValidatorFn = (control: AbstractControl): ValidationErrors | null => control.get('horaFin')?.value > control.get('horaInicio')?.value ? null : { range: true };
 @Directive()

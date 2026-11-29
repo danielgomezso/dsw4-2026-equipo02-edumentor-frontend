@@ -56,6 +56,7 @@ export class MateriasComponent extends HubPage implements OnInit {
     body.codigoMateria = body.codigoMateria.trim();
     body.nombreMateria = body.nombreMateria.trim();
     body.carrera = body.carrera.trim();
+    body.creditos = Number(body.creditos);
     this.request(
       this.api.saveMateria(body, this.editing()),
       (item) => {
