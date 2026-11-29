@@ -15,6 +15,7 @@ import { API_URL, ProblemDetail } from '../../core/models/auth.models';
 import { I18nService } from '../../i18n/i18n.service';
 import { IdentityService } from './identity.service';
 import {
+  CalificacionTutor,
   Disponibilidad,
   Evaluacion,
   Materia,
@@ -130,6 +131,19 @@ export class ApiService {
       if (this.identity.role() !== 'COORDINADOR') this.fail(403);
       if (this.sesiones.some((s) => s.materiaId === id)) this.fail();
       this.materias = this.materias.filter((m) => m.id !== id);
+    });
+  }
+  getCalificacionTutor(tutorId: number): Observable<CalificacionTutor> {
+    return this.run('GET', '/tutores/' + tutorId + '/calificacion', null, () => {
+      const evaluaciones = this.evaluaciones.filter((e) =>
+        this.sesiones.some((s) => s.id === e.sesionId && s.tutorId === tutorId));
+      return {
+        tutorId,
+        promedio: evaluaciones.length
+          ? evaluaciones.reduce((suma, e) => suma + e.calificacionEstrellas, 0) / evaluaciones.length
+          : null,
+        totalEvaluaciones: evaluaciones.length,
+      };
     });
   }
   listTutores(): Observable<Tutor[]> {

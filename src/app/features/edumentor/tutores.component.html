@@ -22,6 +22,18 @@
       <div>
         <h2>{{ tutor.nombre }} {{ tutor.apellido }}</h2>
         <p class="hub-muted">{{ i18n.t('community') }}</p>
+        @if (tutor.calificacion; as calificacion) {
+          @if (calificacion.promedio !== null) {
+            <p class="hub-rating">
+              {{ i18n.t('averageRating') }}: {{ calificacion.promedio | number:'1.1-1' }} / 5
+            </p>
+            <p>{{ i18n.t('reviewCount') }}: {{ calificacion.totalEvaluaciones }}</p>
+          } @else {
+            <p class="hub-muted">{{ i18n.t('noTutorReviews') }}</p>
+          }
+        } @else {
+          <p class="hub-muted">{{ i18n.t('ratingUnavailable') }}</p>
+        }
         <p>{{ i18n.t('availabilityIntro') }}</p>
       </div>
       <a class="hub-button" routerLink="/horarios" [queryParams]="{ tutorId: tutor.id }">{{
