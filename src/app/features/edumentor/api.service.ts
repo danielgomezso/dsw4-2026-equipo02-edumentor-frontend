@@ -1,7 +1,17 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, defer, delay, of } from 'rxjs';
-import { API_URL } from '../../core/models/auth.models';
+import {
+  Observable,
+  catchError,
+  defer,
+  delay,
+  forkJoin,
+  map,
+  of,
+  switchMap,
+  throwError,
+} from 'rxjs';
+import { API_URL, ProblemDetail } from '../../core/models/auth.models';
 import { I18nService } from '../../i18n/i18n.service';
 import { IdentityService } from './identity.service';
 import {
@@ -126,6 +136,17 @@ export class ApiService {
     return this.run('GET', '/usuarios/tutores', null, () => this.tutores);
   }
   listHorarios(tutorId?: number): Observable<Disponibilidad[]> {
+    if (!this.identity.demo && !tutorId) {
+      return this.listTutores().pipe(
+        switchMap((tutores) =>
+          tutores.length
+            ? forkJoin(tutores.map((tutor) => this.listHorarios(tutor.id))).pipe(
+                map((horarios) => horarios.flat()),
+              )
+            : of([]),
+        ),
+      );
+    }
     return this.run('GET', '/disponibilidades' + (tutorId ? '?tutorId=' + tutorId : ''), null, () =>
       this.horarios.filter((h) => !tutorId || h.tutorId === tutorId),
     );
@@ -176,10 +197,14 @@ export class ApiService {
       return session;
     });
   }
+  private parseDate(value: string): number {
+    const normalized = /(Z|[+-]\d{2}:\d{2})$/.test(value) ? value : value + '-06:00';
+    return Date.parse(normalized);
+  }
   reserve(body: NuevaSesion): Observable<Sesion> {
     return this.run('POST', '/sesiones', body, () => {
       if (this.identity.role() !== 'ESTUDIANTE') this.fail(403);
-      const start = new Date(body.fechaHora).getTime(),
+      const start = this.parseDate(body.fechaHora),
         end = start + body.duracionMinutos * 60000;
       const local = new Date(start - 6 * 3600000),
         day = local.getUTCDay() || 7,
@@ -211,8 +236,8 @@ export class ApiService {
           (s) =>
             !['CANCELLED', 'REJECTED'].includes(s.estado) &&
             (s.tutorId === body.tutorId || s.estudianteId === student) &&
-            start < Date.parse(s.fechaHora) + s.duracionMinutos * 60000 &&
-            end > Date.parse(s.fechaHora),
+            start < this.parseDate(s.fechaHora) + s.duracionMinutos * 60000 &&
+            end > this.parseDate(s.fechaHora),
         )
       )
         this.fail();
@@ -222,7 +247,7 @@ export class ApiService {
     });
   }
   cancel(id: number): Observable<Sesion> {
-    return this.run('PATCH', '/sesiones/' + id + '/cancelacion', {}, () => {
+    return this.run('PATCH', '/sesiones/' + id + '/cancelar', {}, () => {
       const session = this.session(id);
       if (!this.allowed(session)) this.fail(403);
       if (!this.canCancel(session)) this.fail();
@@ -230,10 +255,67 @@ export class ApiService {
       return session;
     });
   }
+  confirmarSesion(id: number): Observable<Sesion> {
+    return this.run('PATCH', '/sesiones/' + id + '/confirmar', {}, () => {
+      const session = this.session(id);
+      if (!this.isAssignedTutor(session)) this.fail(403);
+      if (session.estado !== 'REQUESTED') this.fail();
+      session.estado = 'CONFIRMED';
+      return session;
+    });
+  }
+  rechazarSesion(id: number): Observable<Sesion> {
+    return this.run('PATCH', '/sesiones/' + id + '/rechazar', {}, () => {
+      const session = this.session(id);
+      if (!this.isAssignedTutor(session)) this.fail(403);
+      if (session.estado !== 'REQUESTED') this.fail();
+      session.estado = 'REJECTED';
+      return session;
+    });
+  }
+  iniciarSesion(id: number): Observable<Sesion> {
+    return this.run('PATCH', '/sesiones/' + id + '/iniciar', {}, () => {
+      const session = this.session(id);
+      if (!this.isAssignedTutor(session)) this.fail(403);
+      if (session.estado !== 'CONFIRMED') this.fail();
+      if (Date.now() < this.parseDate(session.fechaHora)) this.fail(400);
+      session.estado = 'IN_SESSION';
+      return session;
+    });
+  }
+  finalizarSesion(id: number, resumen: string): Observable<Sesion> {
+    const clean = resumen.trim();
+    return this.run('PATCH', '/sesiones/' + id + '/finalizar', { resumen: clean }, () => {
+      const session = this.session(id);
+      if (!this.isAssignedTutor(session)) this.fail(403);
+      if (session.estado !== 'IN_SESSION') this.fail();
+      if (!clean) this.fail(400);
+      session.resumen = clean;
+      session.estado = 'COMPLETED';
+      return session;
+    });
+  }
+  isAssignedTutor(session: Sesion): boolean {
+    return this.identity.role() === 'TUTOR' && this.identity.user()?.id === session.tutorId;
+  }
+  canRespond(session: Sesion): boolean {
+    return this.isAssignedTutor(session) && session.estado === 'REQUESTED';
+  }
+  canStart(session: Sesion): boolean {
+    return this.isAssignedTutor(session) && session.estado === 'CONFIRMED';
+  }
+  canFinish(session: Sesion): boolean {
+    return this.isAssignedTutor(session) && session.estado === 'IN_SESSION';
+  }
   canCancel(session: Sesion): boolean {
+    const userId = this.identity.user()?.id;
+    const isStudent = userId !== undefined && session.estudianteId === userId;
+    const isTutor = userId !== undefined && session.tutorId === userId;
+    if (!isStudent && !isTutor) return false;
+    if (session.estado === 'REQUESTED' && !isStudent) return false;
     return (
       ['REQUESTED', 'CONFIRMED'].includes(session.estado) &&
-      Date.parse(session.fechaHora) - Date.now() >= 7200000
+      this.parseDate(session.fechaHora) - Date.now() >= 7200000
     );
   }
   listRecursos(id: number): Observable<Recurso[]> {
@@ -263,13 +345,21 @@ export class ApiService {
     });
   }
   listEvaluaciones(id: number): Observable<Evaluacion[]> {
-    return this.run('GET', '/sesiones/' + id + '/evaluaciones', null, () => {
+    if (!this.identity.demo) {
+      return this.http.get<Evaluacion>(API_URL + '/sesiones/' + id + '/evaluacion').pipe(
+        map((evaluacion) => [evaluacion]),
+        catchError((error: HttpErrorResponse) =>
+          error.status === 404 ? of([]) : throwError(() => error),
+        ),
+      );
+    }
+    return this.run('GET', '/sesiones/' + id + '/evaluacion', null, () => {
       if (!this.allowed(this.session(id))) this.fail(403);
       return this.evaluaciones.filter((e) => e.sesionId === id);
     });
   }
   evaluate(id: number, body: NuevaEvaluacion): Observable<Evaluacion> {
-    return this.run('POST', '/sesiones/' + id + '/evaluaciones', body, () => {
+    return this.run('POST', '/sesiones/' + id + '/evaluacion', body, () => {
       const session = this.session(id);
       if (
         this.identity.role() !== 'ESTUDIANTE' ||
@@ -291,6 +381,10 @@ export class ApiService {
   }
   error(error: unknown): string {
     if (!(error instanceof HttpErrorResponse)) return this.i18n.t('error');
+    const problem = error.error as ProblemDetail | null;
+    if (error.status !== 0 && problem?.detail?.trim()) {
+      return problem.detail;
+    }
     const key =
       error.status === 0
         ? 'network'
