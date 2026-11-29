@@ -30,12 +30,13 @@
 nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 22px;
+  gap: 6px 4px;
 }
 
 nav a {
   display: inline-block;
-  padding: 10px 0;
+  padding: 8px 10px;
+  border-radius: 6px;
   border-bottom: 2px solid transparent;
   color: #262626;
   text-decoration: none;
@@ -47,11 +48,12 @@ nav a {
 nav a:hover,
 nav a.activo {
   color: #673ab7;
-  border-bottom-color: #673ab7;
+  background: #f0e9fa;
   text-decoration: none;
 }
 
 .navbar-actions {
+  margin-inline-start: auto;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -85,8 +87,11 @@ nav a.activo {
 }
 
 .user {
-  font-size: 15px;
-  color: #666;
+  padding-inline-start: 14px;
+  border-inline-start: 1px solid #e5dbf1;
+  font-size: 17px;
+  font-weight: 700;
+  color: #673ab7;
 }
 
 .skip-link {

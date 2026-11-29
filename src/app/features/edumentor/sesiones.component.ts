@@ -159,8 +159,8 @@ export class SesionesComponent extends HubPage implements OnInit {
   confirmSession(item: Sesion): void {
     this.request(this.api.confirmarSesion(item.id), (updated) => this.replaceItem(updated), true);
   }
-  rejectSession(item: Sesion): void {
-    if (confirm(this.i18n.t('confirmReject')))
+  async rejectSession(item: Sesion): Promise<void> {
+    if (await this.ask(this.i18n.t('confirmReject')))
       this.request(this.api.rechazarSesion(item.id), (updated) => this.replaceItem(updated), true);
   }
   startSession(item: Sesion): void {
@@ -190,8 +190,8 @@ export class SesionesComponent extends HubPage implements OnInit {
       true,
     );
   }
-  cancel(item: Sesion): void {
-    if (confirm(this.i18n.t('confirmCancel')))
+  async cancel(item: Sesion): Promise<void> {
+    if (await this.ask(this.i18n.t('confirmCancel')))
       this.request(this.api.cancel(item.id), (updated) => this.replaceItem(updated), true);
   }
 }

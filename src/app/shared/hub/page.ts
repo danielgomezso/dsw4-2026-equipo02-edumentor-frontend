@@ -20,15 +20,27 @@ export abstract class HubPage {
   readonly identity = inject(IdentityService);
   readonly i18n = inject(I18nService);
   private readonly destroy = inject(DestroyRef);
+  readonly confirmation = signal<{ message: string; resolve: (value: boolean) => void } | null>(null);
+
+  ask(message: string): Promise<boolean> {
+    return new Promise(resolve => this.confirmation.set({ message, resolve }));
+  }
+
+  answer(value: boolean): void {
+    this.confirmation()?.resolve(value);
+    this.confirmation.set(null);
+  }
+
   readonly busy = signal(false);
   readonly loading = signal(false);
   readonly failure = signal<unknown>(null);
-  readonly success = signal(false);
+  private noticeId = 0;
+  readonly success = signal<number[]>([]);
   request<T>(request: Observable<T>, next: (value: T) => void, write = false): void {
     if (this.busy() || this.loading()) return;
     const state = write ? this.busy : this.loading;
-    state.set(true); this.failure.set(null); this.success.set(false);
-    request.pipe(takeUntilDestroyed(this.destroy), finalize(() => state.set(false))).subscribe({ next: value => { state.set(false); next(value); if (write) this.success.set(true); }, error: error => this.failure.set(error) });
+    state.set(true); this.failure.set(null); this.success.set([]);
+    request.pipe(takeUntilDestroyed(this.destroy), finalize(() => state.set(false))).subscribe({ next: value => { state.set(false); next(value); if (write) this.success.set([++this.noticeId]); }, error: error => this.failure.set(error) });
   }
   valid(form: FormGroup): boolean { form.markAllAsTouched(); if (form.valid) return true; queueMicrotask(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()); return false; }
 }
